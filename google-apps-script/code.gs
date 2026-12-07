@@ -571,7 +571,7 @@ function getAnalyticsData() {
  * pada Environment Variables Vercel.
  */
 function setAmprahApiSecret() {
-  var secret = 'GANTI_DENGAN_SECRET_ACAK_PANJANG_MINIMAL_32_KARAKTER';
+  var secret = 'ketutnandaariyuda198910112023211015';
   if (secret.indexOf('GANTI_') === 0 || secret.length < 32) {
     throw new Error('Ganti nilai secret di fungsi setAmprahApiSecret() terlebih dahulu.');
   }
