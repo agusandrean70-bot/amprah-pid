@@ -562,40 +562,33 @@ function getAnalyticsData() {
 }
 
 // =====================================================================
-// API BRIDGE UNTUK FRONTEND VERCEL (GitHub -> Vercel -> Apps Script)
+// API BRIDGE UNTUK VERCEL
+// Google Apps Script tetap dapat digunakan langsung melalui doGet/index.
+// Vercel mengirim POST JSON dengan action, args, dan secret.
+// Script Properties yang dibaca: GAS_API_SECRET
 // =====================================================================
 
-/**
- * Jalankan fungsi ini SATU KALI dari editor Apps Script.
- * Ganti nilai di bawah dengan secret acak yang sama dengan GAS_API_SECRET
- * pada Environment Variables Vercel.
- */
-function setAmprahApiSecret() {
-  var secret = '198910112023211015KETUTNANDAARIYUDA';
-  if (secret.indexOf('GANTI_') === 0 || secret.length < 32) {
-    throw new Error('Ganti nilai secret di fungsi setAmprahApiSecret() terlebih dahulu.');
-  }
-  PropertiesService.getScriptProperties().setProperty('AMPRAH_API_SECRET', secret);
-  return 'Secret API berhasil disimpan.';
-}
-
-/**
- * Vercel mengirim POST JSON ke URL Web App Apps Script.
- * API hanya menerima aksi yang terdaftar di ALLOWED_ACTIONS.
- */
 function doPost(e) {
   try {
-    var body = JSON.parse((e && e.postData && e.postData.contents) || '{}');
-    var savedSecret = PropertiesService
-  .getScriptProperties()
-  .getProperty('GAS_API_SECRET');
-    if (!savedSecret || !body.secret || body.secret !== savedSecret) {
-      return jsonApiResponse({ error: 'Unauthorized: secret API tidak valid.' });
+    var requestBody = (e && e.postData && e.postData.contents)
+      ? JSON.parse(e.postData.contents)
+      : {};
+
+    var expectedSecret = PropertiesService
+      .getScriptProperties()
+      .getProperty('GAS_API_SECRET');
+    var receivedSecret = String(requestBody.secret || '');
+
+    if (!expectedSecret || !receivedSecret || receivedSecret !== expectedSecret) {
+      return amprahJsonResponse({
+        error: 'Unauthorized: secret API tidak valid.'
+      });
     }
 
-    var args = Array.isArray(body.args) ? body.args : [];
+    var args = Array.isArray(requestBody.args) ? requestBody.args : [];
     var result;
-    switch (body.action) {
+
+    switch (requestBody.action) {
       case 'getMasterLokasi':
         result = getMasterLokasi();
         break;
@@ -618,17 +611,21 @@ function doPost(e) {
         result = getAnalyticsData();
         break;
       default:
-        return jsonApiResponse({ error: 'Aksi API tidak dikenal.' });
+        return amprahJsonResponse({ error: 'Aksi API tidak dikenal.' });
     }
 
-    return jsonApiResponse({ data: result });
+    return amprahJsonResponse({ data: result });
   } catch (err) {
-    return jsonApiResponse({ error: err && err.message ? err.message : String(err) });
+    Logger.log('Amprah PID API error: ' + (err && err.stack ? err.stack : err));
+    return amprahJsonResponse({
+      error: err && err.message ? err.message : String(err)
+    });
   }
 }
 
-function jsonApiResponse(data) {
+function amprahJsonResponse(payload) {
   return ContentService
-    .createTextOutput(JSON.stringify(data))
+    .createTextOutput(JSON.stringify(payload))
     .setMimeType(ContentService.MimeType.JSON);
 }
+
