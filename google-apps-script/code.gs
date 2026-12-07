@@ -586,7 +586,9 @@ function setAmprahApiSecret() {
 function doPost(e) {
   try {
     var body = JSON.parse((e && e.postData && e.postData.contents) || '{}');
-    var savedSecret = PropertiesService.getScriptProperties().getProperty('AMPRAH_API_SECRET');
+    var savedSecret = PropertiesService
+  .getScriptProperties()
+  .getProperty('GAS_API_SECRET');
     if (!savedSecret || !body.secret || body.secret !== savedSecret) {
       return jsonApiResponse({ error: 'Unauthorized: secret API tidak valid.' });
     }
